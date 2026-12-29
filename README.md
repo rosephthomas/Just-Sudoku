@@ -6,6 +6,8 @@ A calm, browser-based Sudoku game with three difficulty levels, notes, hints, an
 
 **Play it:** https://rosephthomas.github.io/Just-Sudoku/
 
+**Android:** download the APK from the [latest release](https://github.com/rosephthomas/Just-Sudoku/releases/latest).
+
 ## Features
 
 - Unique puzzles in Easy, Medium, and Hard
