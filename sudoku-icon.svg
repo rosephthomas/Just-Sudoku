@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Sudoku mark uses the same five-color palette as the in-page themes. -->
+  <rect width="512" height="512" rx="112" fill="#0d1321"/>
+  <rect x="58" y="58" width="396" height="396" rx="42" fill="#1d2d44" stroke="#748cab" stroke-width="18"/>
+  <path d="M190 68v376M322 68v376M68 190h376M68 322h376" fill="none" stroke="#3e5c76" stroke-width="15"/>
+  <rect x="198" y="198" width="116" height="116" rx="12" fill="#f0ebd8"/>
+  <text x="256" y="291" text-anchor="middle" font-family="system-ui, sans-serif" font-size="96" font-weight="800" fill="#0d1321">9</text>
+</svg>

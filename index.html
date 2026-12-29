@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" id="theme-color" content="#0d1321">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sudoku">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="sudoku-icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <title>Sudoku — Daily Grid</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      /* Palette order: darkest canvas -> deep surface -> middle surface -> accent -> light text. */
+      --bg: #0d1321;
+      --panel: #1d2d44;
+      --panel2: #3e5c76;
+      --line: #3e5c76;
+      --grid-soft: #3e5c76;
+      --grid-strong: #748cab;
+      --text: #f0ebd8;
+      --muted: #748cab;
+      --accent: #748cab;
+      --accent-strong: #3e5c76;
+      --peer: #1d2d44;
+      --selected: #3e5c76;
+      --same: #3e5c76;
+      --same-text: #f0ebd8;
+      --error: #e63946;
+      --error-bg: #0d1321;
+      --given: #f0ebd8;
+      --user: #f0ebd8;
+      --panel-border: #3e5c76;
+      --cell-bg: #0d1321;
+      --button-border: #3e5c76;
+      --button-hover: #3e5c76;
+      --button-hover-border: #748cab;
+      --stat-bg: #0d1321;
+      --status-bg: #0d1321;
+      --status-border: #3e5c76;
+      --status-text: #f0ebd8;
+      --good-border: #748cab;
+      --good-text: #f0ebd8;
+      --warn-border: #748cab;
+      --warn-text: #f0ebd8;
+      --notes-color: #748cab;
+      --kbd-bg: #3e5c76;
+      --kbd-border: #748cab;
+      --kbd-text: #f0ebd8;
+      --footer: #748cab;
+      --focus: #f0ebd8;
+      --dialog-border: #748cab;
+      --primary-ink: #0d1321;
+      --primary-hover: #f0ebd8;
+      --shadow: #0d132155;
+      --dialog-backdrop: #0d1321e6;
+    }
+    * { box-sizing: border-box; }
+    html { height: 100%; overflow: hidden; }
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible, .cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 3; }
+    .page { width: min(760px, 100%); height: 100%; margin: 0 auto; padding: 8px clamp(10px, 2.5vw, 22px) 0; display: flex; flex-direction: column; overflow: hidden; }
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 0 0 20px; }
+    .header-tools { display: flex; align-items: center; gap: 14px; }
+    .theme-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+    .eyebrow { color: var(--accent); font-size: .73rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 3px 0 0; font-size: clamp(1.7rem, 5vw, 2.45rem); line-height: 1.05; letter-spacing: -.035em; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: .94rem; }
+    .layout { display: block; }
+    .board-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 0 calc(env(safe-area-inset-bottom, 0px) + 68px);
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .board-toolbar { display: flex; justify-content: flex-end; min-height: 1.2em; margin: 0 2px 6px; }
+    .difficulty-wrap { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .9rem; }
+    select { color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 30px 9px 11px; }
+    .timer { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 750; letter-spacing: .06em; }
+    .board-wrap { width: min(100%, 620px, max(120px, calc(100vh - 180px - env(safe-area-inset-bottom, 0px)))); width: min(100%, 620px, max(120px, calc(100svh - 180px - env(safe-area-inset-bottom, 0px)))); margin: 0 auto; }
+    #board { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border: 2px solid var(--grid-strong); border-radius: 9px; background: var(--line); }
+    .cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-right: 1px solid var(--grid-soft); border-bottom: 1px solid var(--grid-soft); border-radius: 0; background: var(--cell-bg); color: var(--user); font-size: clamp(1rem, 4.5vw, 2rem); font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .cell.thick-right { border-right: 3px solid var(--grid-strong); }
+    .cell.thick-bottom { border-bottom: 3px solid var(--grid-strong); }
+    .cell.peer { background: var(--peer); }
+    .cell.same-number { background: var(--same); color: var(--same-text); }
+    .cell.selected { background: var(--selected); box-shadow: inset 0 0 0 2px var(--accent); }
+    .cell.error { color: var(--error); background: var(--error-bg); box-shadow: inset 0 0 0 2px var(--error); }
+    .cell.given { color: var(--given); font-weight: 800; }
+    /* Same-digit highlights stay readable even when the highlighted value is a clue. */
+    .cell.same-number, .cell.selected:not(.error) { color: var(--same-text); }
+    .cell .value { pointer-events: none; }
+    .notes { position: absolute; inset: 3px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); align-items: center; justify-items: center; color: var(--notes-color); font-size: clamp(.42rem, 1.45vw, .72rem); font-weight: 500; line-height: 1; pointer-events: none; }
+    .notes span { min-width: .8em; text-align: center; }
+    .numbers { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; margin: 14px auto 0; width: min(100%, 620px); }
+    .number-btn, .btn { border: 1px solid var(--button-border); background: var(--panel2); color: var(--text); border-radius: 10px; min-height: 43px; font-weight: 700; cursor: pointer; transition: background .14s, transform .14s, border-color .14s; }
+    .number-btn { color: var(--accent); font-size: 1.08rem; }
+    .number-btn.completed { visibility: hidden; pointer-events: none; }
+    .number-btn:hover, .btn:hover { background: var(--button-hover); border-color: var(--button-hover-border); }
+    .number-btn:active, .btn:active { transform: translateY(1px); }
+    .number-btn:disabled { opacity: .4; cursor: default; }
+    .options-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+    .option-toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: .9rem; cursor: pointer; }
+    .option-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 14px; }
+    .stat { padding: 4px; text-align: center; background: transparent; border: 0; }
+    .stat + .stat { border-left: 1px solid var(--panel-border); }
+    .stat strong { display: block; color: var(--accent); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+    .stat span { color: var(--muted); font-size: .72rem; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .btn { padding: 9px 11px; }
+    .btn.primary { color: var(--primary-ink); background: var(--accent); border-color: var(--accent); }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.active { color: var(--primary-ink); background: var(--accent); border-color: var(--accent); }
+    .btn.subtle { color: var(--text); }
+    .btn.full { grid-column: 1 / -1; }
+    .section-title { margin: 19px 0 7px; font-size: .8rem; color: var(--muted); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    #status { min-height: 48px; margin: 15px 0 0; padding: 11px 12px; border: 1px solid var(--status-border); border-radius: 12px; background: var(--status-bg); color: var(--status-text); font-size: .88rem; }
+    #status.good { border-color: var(--good-border); color: var(--good-text); }
+    #status.warn { border-color: var(--warn-border); color: var(--warn-text); }
+    .help { margin: 12px 1px 0; color: var(--muted); font-size: .81rem; }
+    .help kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--kbd-border); border-radius: 5px; background: var(--kbd-bg); color: var(--kbd-text); font: inherit; font-size: .76rem; }
+    footer { margin-top: 16px; color: var(--footer); text-align: center; font-size: .78rem; }
+    .options-trigger { position: fixed; z-index: 60; right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 9px; background: #3e5c76; color: #f0ebd8; border: 1px solid #748cab; box-shadow: 0 8px 26px var(--shadow); font-size: 1.1rem; }
+    .tool-drawer { position: fixed; z-index: 59; right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); width: min(680px, calc(100vw - 24px)); max-height: 72vh; max-height: min(72svh, 660px); overflow: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid var(--panel-border); border-radius: 26px; background: color-mix(in srgb, var(--panel) 96%, transparent); color: var(--text); box-shadow: 0 20px 70px var(--shadow); backdrop-filter: blur(16px); }
+    .tool-drawer[hidden] { display: none; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .drawer-header strong { color: var(--muted); font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; }
+    .drawer-close { width: 38px; min-height: 38px; padding: 0; border-radius: 50%; font-size: 1.25rem; }
+    .help-details { margin-top: 12px; color: var(--muted); font-size: .82rem; }
+    .help-details summary { width: fit-content; cursor: pointer; color: var(--text); }
+    .help-details p { margin: 8px 0 0; }
+    @media (max-width: 760px) {
+      .page { padding-top: 6px; }
+      .board-panel { padding: 8px 0 calc(env(safe-area-inset-bottom, 0px) + 68px); }
+      .tool-drawer { padding: 14px; }
+    }
+    @media (max-width: 390px) {
+      .numbers { gap: 4px; }
+      .number-btn { min-height: 39px; }
+      .cell { font-size: 1.16rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+    body[data-theme="light"] {
+      color-scheme: light;
+      /* Same five swatches in reverse role order: cream canvas, navy text. */
+      --bg: #f0ebd8;
+      --panel: #748cab;
+      --panel2: #3e5c76;
+      --line: #3e5c76;
+      --grid-soft: #3e5c76;
+      --grid-strong: #1d2d44;
+      --text: #0d1321;
+      --muted: #1d2d44;
+      --accent: #1d2d44;
+      --accent-strong: #3e5c76;
+      --peer: #748cab;
+      --selected: #3e5c76;
+      --same: #3e5c76;
+      --same-text: #f0ebd8;
+      --error: #e63946;
+      --error-bg: #f0ebd8;
+      --given: #0d1321;
+      --user: #0d1321;
+      --panel-border: #3e5c76;
+      --cell-bg: #f0ebd8;
+      --button-border: #3e5c76;
+      --button-hover: #3e5c76;
+      --button-hover-border: #1d2d44;
+      --stat-bg: #f0ebd8;
+      --status-bg: #f0ebd8;
+      --status-border: #3e5c76;
+      --status-text: #0d1321;
+      --good-border: #1d2d44;
+      --good-text: #0d1321;
+      --warn-border: #1d2d44;
+      --warn-text: #0d1321;
+      --notes-color: #1d2d44;
+      --kbd-bg: #3e5c76;
+      --kbd-border: #1d2d44;
+      --kbd-text: #0d1321;
+      --footer: #1d2d44;
+      --focus: #0d1321;
+      --dialog-border: #1d2d44;
+      --primary-ink: #f0ebd8;
+      --primary-hover: #0d1321;
+      --shadow: #0d132122;
+      --dialog-backdrop: #0d132199;
+      background: var(--bg);
+    }
+    .confirm-dialog { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--dialog-border); border-radius: 18px; background: var(--panel); color: var(--text); box-shadow: 0 24px 80px var(--shadow); }
+    .confirm-dialog::backdrop { background: var(--dialog-backdrop); backdrop-filter: blur(3px); }
+    .initials-input { width: 100%; margin: 10px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--cell-bg); color: var(--text); font: inherit; font-size: 1.8rem; font-weight: 800; letter-spacing: .35em; text-align: center; text-transform: uppercase; }
+    .field-error { min-height: 1.2em; margin: 0; color: var(--error); font-size: .85rem; }
+    .leaderboard { list-style: none; margin: 12px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+    .leaderboard li { display: grid; grid-template-columns: 30px 52px 56px 1fr; gap: 6px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--panel-border); }
+    .leaderboard .lb-name { font-weight: 800; letter-spacing: .15em; }
+    .leaderboard .lb-score { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .leaderboard .lb-detail { color: var(--muted); font-size: .78rem; }
+    .leaderboard-empty { color: var(--muted); display: block !important; }
+    .confirm-content { padding: 22px; }
+    .confirm-content h2 { margin: 0; font-size: 1.25rem; }
+    .confirm-content p { margin: 9px 0 20px; color: var(--muted); }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 9px; }
+    @media (max-width: 430px) {
+      .confirm-actions { flex-direction: column-reverse; }
+      .confirm-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- The board and number row are the entire initial play view. -->
+    <section class="board-panel" aria-label="Sudoku puzzle">
+      <div class="board-toolbar"><div class="timer" id="timer" aria-label="Elapsed time">00:00</div></div>
+      <div class="board-wrap">
+        <div id="board" role="grid" aria-label="9 by 9 Sudoku grid"></div>
+        <div class="numbers" id="numbers" aria-label="Enter a number"></div>
+      </div>
+    </section>
+  </main>
+  <!-- One bottom-center control opens the auxiliary controls as a single floating sheet. -->
+  <button class="options-trigger" id="options-toggle" type="button" aria-controls="tool-drawer" aria-expanded="false" aria-label="Open game options"></button>
+  <section class="tool-drawer" id="tool-drawer" aria-label="Game options" hidden>
+    <div class="drawer-header">
+      <strong>Game options</strong>
+      <button class="btn drawer-close" id="close-options" type="button" aria-label="Close game options">×</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="filled-count">0</strong><span>filled</span></div>
+      <div class="stat"><strong id="mistake-count">0</strong><span>mistakes</span></div>
+      <div class="stat"><strong id="hint-count">0</strong><span>hints</span></div>
+      <div class="stat"><strong id="score-count">—</strong><span>score</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="notes-toggle" type="button" aria-pressed="false">Notes off</button>
+      <button class="btn" id="erase" type="button">Erase</button>
+      <button class="btn" id="hint" type="button">Hint</button>
+      <button class="btn" id="check" type="button">Check</button>
+      <button class="btn" id="open-leaderboard" type="button">Leaderboard</button>
+      <button class="btn subtle full" id="clear-notes" type="button">Clear notes</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">Choose a cell, then enter a number.</p>
+    <details class="help-details">
+      <summary>How to play and scoring</summary>
+      <p>Fill every row, column, and 3×3 box with 1–9. Click a square and use the number buttons or keyboard. Arrow keys move; <kbd>N</kbd> toggles notes; <kbd>H</kbd> gives a hint; <kbd>Del</kbd> erases.</p>
+      <p>Score: 40% accuracy (−2 of 10 points per mistake), 20% active time (full credit through 20/35/5 minutes for Easy/Medium/Hard; zero at twice those limits), 40% difficulty (2/5/10 points). Easy tops at 7, Medium at 8; 10 requires a clean Hard finish under 5 minutes. Auto-fill adds 1:00 and −1 point.</p>
+    </details>
+    <div class="options-row">
+      <label class="difficulty-wrap" for="difficulty">Difficulty
+        <select id="difficulty" aria-label="Puzzle difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <button class="btn primary" id="new-game" type="button">New puzzle</button>
+      <label class="option-toggle" for="auto-fill-last-digit" title="When exactly one digit remains in the number row, fill every remaining cell with that digit and nothing else.">
+        <input id="auto-fill-last-digit" type="checkbox">
+        <span>Auto-fill last digit</span>
+      </label>
+      <label class="theme-wrap" for="theme">Theme
+        <select id="theme" aria-label="Color theme">
+          <option value="dark">Dark</option>
+          <option value="light">White</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <!-- New puzzle requests are confirmed here so an accidental tap can't erase progress. -->
+  <dialog class="confirm-dialog" id="new-game-dialog" aria-labelledby="new-game-title" aria-describedby="new-game-description">
+    <div class="confirm-content">
+      <h2 id="new-game-title">Start a new puzzle?</h2>
+      <p id="new-game-description">Your current puzzle and saved progress will be replaced.</p>
+      <div class="confirm-actions">
+        <button class="btn" id="cancel-new-game" type="button" autofocus>Keep this puzzle</button>
+        <button class="btn primary" id="confirm-new-game" type="button">Start new puzzle</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="confirm-dialog" id="initials-dialog" aria-labelledby="initials-title">
+    <form class="confirm-content" id="initials-form">
+      <h2 id="initials-title">Puzzle complete!</h2>
+      <p id="initials-score"></p>
+      <label for="initials-input">Enter 3 initials for the leaderboard</label>
+      <input class="initials-input" id="initials-input" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <p class="field-error" id="initials-error" role="alert"></p>
+      <div class="confirm-actions">
+        <button class="btn" id="skip-initials" type="button">Skip</button>
+        <button class="btn primary" id="save-initials" type="submit">Save score</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="confirm-dialog" id="leaderboard-dialog" aria-labelledby="leaderboard-title">
+    <div class="confirm-content">
+      <h2 id="leaderboard-title">Leaderboard</h2>
+      <p class="subtitle">Top 10 wins saved in this browser.</p>
+      <ol class="leaderboard" id="leaderboard-list"></ol>
+      <div class="confirm-actions">
+        <button class="btn primary" id="close-leaderboard" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="sudoku-engine.js?v=18"></script>
+  <script src="app.js?v=20"></script>
+</body>
+</html>

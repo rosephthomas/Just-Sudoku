@@ -1,0 +1,4 @@
+# Local-only files: LAN server script and internal handoff notes
+serve.py
+HANDOFF-*.md
+*.log
